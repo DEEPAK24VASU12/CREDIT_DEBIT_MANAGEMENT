@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block header %}Expense Analysis Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+    /* ===== DASHBOARD ALIGNMENT FIX (SAFE) ===== */
+    .dashboard-card {
+        height: 420px;
+    }
+
+    .dashboard-card .card-body {
+        height: calc(100% - 56px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    canvas {
+        max-height: 320px !important;
+    }
+
+    @media (max-width: 992px) {
+        .dashboard-card {
+            height: auto;
+        }
+        canvas {
+            max-height: 280px !important;
+        }
+    }
+</style>
+
+<div class="row mb-3">
+    <div class="col-lg-12">
+        <div class="card shadow-lg border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Filter Transactions Period (Monthly)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6">
+                        <label for="filter-month-input" class="form-label fw-bold text-primary">
+                            Select Month
+                        </label>
+                        <input type="month" class="form-control" id="filter-month-input">
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-success fw-bold" id="apply-filter-btn">
+                            <i class="bi bi-funnel-fill me-2"></i> Apply Filter
+                        </button>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button class="btn btn-outline-secondary" id="reset-filter-btn">
+                            <i class="bi bi-arrow-clockwise me-2"></i> Reset to Current Month
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-lg-12">
+        <div class="alert alert-dark shadow-lg border border-primary">
+            <h4 class="alert-heading text-primary">Current Analysis Snapshot</h4>
+            <p class="mb-0" id="monthlySummary">Loading monthly data...</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6 col-md-12">
+        <div class="card shadow-lg border-info dashboard-card">
+            <div class="card-header bg-info text-white fw-bold">
+                <i class="bi bi-graph-up me-2"></i>
+                Monthly Net Flow (Income vs. Expense)
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 col-md-12">
+        <div class="card shadow-lg border-secondary dashboard-card">
+            <div class="card-header bg-secondary text-white fw-bold">
+                <i class="bi bi-pie-chart-fill me-2"></i>
+                Spending by Category (<span id="categoryChartTitle">Current Month</span>)
+            </div>
+            <div class="card-body">
+                <div id="categoryChartContainer" class="w-100 h-100">
+                    <canvas id="categoryChart"></canvas>
+                    <div id="categoryNoDataMessage"
+                         class="text-center text-muted p-4"
+                         style="display:none;">
+                        <p class="h6">No expense data for this period.</p>
+                        <p>Try selecting a different month or add an expense!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- YOUR ORIGINAL JS BELOW — UNCHANGED -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+<script>
+    // Global chart instances
+    let monthlyChartInstance = null;
+    let categoryChartInstance = null;
+
+    // --- UTILITIES ---
+    const formatINR = (amount) => {
+        const numAmount = parseFloat(amount);
+        return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        }).format(numAmount);
+    };
+
+    function getCurrentMonth() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        return `${yyyy}-${mm}`;
+    }
+
+    function getLastNMonths(n) {
+        const months = [];
+        const today = new Date();
+        for (let i = n - 1; i >= 0; i--) {
+            const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            months.push(`${yyyy}-${mm}`);
+        }
+        return months;
+    }
+
+    // --- CHART RENDERING FUNCTIONS ---
+    function renderMonthlyChart(data) {
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+
+        const expenseMap = new Map(data.monthly_expense_data.map(item => [item.month_year, parseFloat(item.total_spent)]));
+        const incomeMap = new Map(data.income_data.map(item => [item.month_year, parseFloat(item.amount)]));
+        const chartLabels = getLastNMonths(6);
+        const monthlyExpenses = chartLabels.map(m => expenseMap.get(m) || 0);
+        const monthlyIncomes = chartLabels.map(m => incomeMap.get(m) || 0);
+        const monthlyNetFlow = chartLabels.map((m,i) => monthlyIncomes[i] - monthlyExpenses[i]);
+
+        monthlyChartInstance = new Chart(document.getElementById('monthlyChart'), {
+            type: 'bar',
+            data: {
+                labels: chartLabels,
+                datasets: [
+                    {
+                        label: 'Total Expenses',
+                        data: monthlyExpenses,
+                        backgroundColor: 'rgba(220,53,69,0.9)',
+                        borderColor: 'rgba(220,53,69,1)',
+                        borderWidth: 1,
+                        type: 'bar',
+                        order: 1
+                    },
+                    {
+                        label: 'Total Income',
+                        data: monthlyIncomes,
+                        backgroundColor: 'rgba(40,167,69,0.9)',
+                        borderColor: 'rgba(40,167,69,1)',
+                        borderWidth: 1,
+                        type: 'bar',
+                        order: 2
+                    },
+                    {
+                        label: 'Net Flow (Income - Expenses)',
+                        data: monthlyNetFlow,
+                        type: 'line',
+                        fill: false,
+                        borderColor: 'rgba(0,123,255,1)',
+                        backgroundColor: 'rgba(0,123,255,1)',
+                        tension: 0.1,
+                        pointRadius: 5,
+                        pointBackgroundColor: 'rgba(0,123,255,1)',
+                        borderWidth: 3,
+                        order: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Amount (INR)' },
+                        ticks: { callback: val => formatINR(val) }
+                    },
+                    x: { title: { display: true, text: 'Month (YYYY-MM)' } }
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            title: ctx => `Month: ${ctx[0].label}`,
+                            label: ctx => ctx.dataset.label + ': ' + formatINR(ctx.parsed.y)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderCategoryChart(data, filterLabel) {
+        if (categoryChartInstance) categoryChartInstance.destroy();
+
+        const categoryData = data.category_data;
+        const categoryLabels = categoryData.map(i => i.category);
+        const categoryAmounts = categoryData.map(i => parseFloat(i.total_spent));
+
+        const canvas = document.getElementById('categoryChart');
+        const noDataMsg = document.getElementById('categoryNoDataMessage');
+        document.getElementById('categoryChartTitle').textContent = filterLabel;
+
+        if (!categoryAmounts.length || categoryAmounts.every(a => a === 0)) {
+            canvas.style.display = 'none';
+            noDataMsg.style.display = 'block';
+            noDataMsg.querySelector('p').textContent = `No expense data for this period (${filterLabel}).`;
+            return;
+        }
+
+        canvas.style.display = 'block';
+        noDataMsg.style.display = 'none';
+        canvas.parentElement.style.height = '550px'; // bigger chart
+
+        const colors = ['#007bff','#28a745','#ffc107','#dc3545','#6c757d','#17a2b8','#fd7e14','#e83e8c','#6f42c1'];
+
+        categoryChartInstance = new Chart(canvas, {
+            type: 'pie',
+            data: {
+                labels: categoryLabels,
+                datasets: [{
+                    data: categoryAmounts,
+                    backgroundColor: categoryLabels.map((_,i)=> colors[i % colors.length]),
+                    hoverOffset: 12
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 20, font: { size: 14 }, padding: 10 }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => {
+                                const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                                const val = ctx.parsed;
+                                const perc = total ? ((val/total)*100).toFixed(1) : 0;
+                                return `${ctx.label}: ${formatINR(val)} (${perc}%)`;
+                            }
+                        }
+                    },
+                    datalabels: {
+                        color: '#000000',
+                        font: { size: 12, weight: 'bold' },
+                        anchor: 'center',
+                        align: 'center',
+                        offset: 0,
+                        formatter: (value, ctx) => {
+        		    const total = ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);
+        		    const perc = total ? ((value/total)*100).toFixed(1) : 0;
+        		    if(perc < 10) return ''; // Skip label if below 10%
+        		    const label = ctx.chart.data.labels[ctx.dataIndex]; // get category name
+                            return `${label}\n₹${value}\n(${perc}%)`;
+                        }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+    }
+
+    // --- MAIN DATA LOADER ---
+    function loadDashboardData(month=null){
+        let url = '{{ url_for("dashboard_data") }}';
+        const params = new URLSearchParams();
+        if(month) params.append('month', month);
+        if(params.toString()) url += '?' + params.toString();
+
+        const filterLabel = month || getCurrentMonth();
+        document.getElementById('categoryChartTitle').textContent = filterLabel;
+        document.getElementById('monthlySummary').innerHTML = 'Loading monthly data...';
+
+        fetch(url)
+            .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+            .then(data=>{
+                renderMonthlyChart(data);
+                renderCategoryChart(data, filterLabel);
+
+                const expense = data.monthly_expense_data.find(d=>d.month_year===filterLabel)?.total_spent || 0;
+                const income = data.income_data.find(d=>d.month_year===filterLabel)?.amount || 0;
+                const net = parseFloat(income) - parseFloat(expense);
+
+                document.getElementById('monthlySummary').innerHTML = `
+                    <p class="mb-1">Showing data for: <strong>${filterLabel}</strong></p>
+                    <p class="mb-1"><strong>Total Income: ${formatINR(income)}</strong>, 
+                    <strong>Total Expenses: ${formatINR(expense)}</strong></p>
+                    <p class="mb-0">Balance: <strong class="${net>=0?'text-success':'text-danger'}">${formatINR(net)}</strong></p>
+                `;
+            })
+            .catch(err=>{
+                console.error('Error:',err);
+                document.getElementById('monthlySummary').innerHTML='<div class="text-danger">Error loading data. Check console.</div>';
+            });
+    }
+
+    // --- EVENT LISTENERS ---
+    document.addEventListener('DOMContentLoaded',()=>{
+        const monthInput = document.getElementById('filter-month-input');
+        const currentMonth = getCurrentMonth();
+        monthInput.value = currentMonth;
+
+        loadDashboardData(currentMonth);
+
+        document.getElementById('apply-filter-btn').addEventListener('click',()=>{
+            const month = monthInput.value;
+            if(month) loadDashboardData(month);
+            else alert("Select a valid month!");
+        });
+
+        document.getElementById('reset-filter-btn').addEventListener('click',()=>{
+            monthInput.value = currentMonth;
+            loadDashboardData(currentMonth);
+        });
+    });
+</script>
+
+
+{% endblock %}

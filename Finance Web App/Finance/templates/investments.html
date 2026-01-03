@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Investments{% endblock %}
+{% block header %}Investment Dashboard{% endblock %}
+
+{% block content %}
+
+<style>
+.card { height: 100%; }
+.table-responsive { max-height: 260px; overflow-y: auto; }
+canvas { max-height: 220px !important; }
+</style>
+
+<!-- Top Row -->
+<div class="row mb-3 align-items-center">
+
+    <div class="col-md-3">
+        <div class="card shadow p-3 text-center bg-dark text-white">
+            <small>Total Invested</small>
+            <h4 class="text-success mb-0">₹ {{ total }}</h4>
+        </div>
+    </div>
+
+    <div class="col-md-6"></div>
+
+    <div class="col-md-3">
+        <form method="get" class="d-flex justify-content-end">
+            <input type="month" name="month" value="{{ month }}" class="form-control form-control-sm">
+            <button class="btn btn-primary btn-sm ms-2">View</button>
+        </form>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-3">
+
+    <!-- Lifetime Consistency -->
+    <div class="col-lg-7">
+        <div class="card shadow p-3">
+            <h6 class="mb-2">Monthly Consistency (Lifetime)</h6>
+
+            <div style="overflow-x:auto; width:100%;">
+                <div style="min-width:900px;">
+                    <canvas id="trendChart" height="180"></canvas>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Pie Chart -->
+    <div class="col-lg-5">
+        <div class="card shadow p-3">
+            <h6 class="mb-2">Investment Distribution</h6>
+            <canvas id="pieChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow p-3">
+            <h6 class="mb-2">Investment Details</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in investments %}
+                        <tr>
+        		    <td class="text-white">{{ i.date }}</td>
+        		    <td class="text-white">{{ i.description }}</td>
+                            <td class="text-success fw-bold">₹ {{ i.amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js and Datalabels Plugin -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+<script>
+/* PIE CHART */
+new Chart(document.getElementById("pieChart"), {
+    type: "pie",
+    data: {
+        labels: [{% for p in pie_data %}"{{ p.description }}",{% endfor %}],
+        datasets: [{
+            data: [{% for p in pie_data %}{{ p.total }},{% endfor %}],
+            backgroundColor: ['#4CAF50','#2196F3','#FFC107','#FF5722','#9C27B0']
+        }]
+    },
+    options: { 
+        plugins: { 
+            legend: { position:"bottom" },
+            datalabels: {
+                color: '#000000',
+                formatter: (value, context) => {
+        	    let sum = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+        	    let percentage = (value / sum * 100).toFixed(1) + "%";
+          	    let label = context.chart.data.labels[context.dataIndex]; // get description
+          	    return `${label}\n₹${value}\n(${percentage})`; // Description + Amount + Percentage
+                },
+                font: { weight: 'bold', size: 12 }
+            }
+        }
+    },
+    plugins: [ChartDataLabels]
+});
+
+/* LIFETIME CONSISTENCY GRAPH */
+new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+        labels: [{% for t in trend_data %}"{{ t.month }}",{% endfor %}],
+        datasets: [{
+            data: [{% for t in trend_data %}{{ t.total }},{% endfor %}],
+            borderColor: "#4CAF50",
+            backgroundColor: "rgba(76,175,80,0.2)",
+            fill: true,
+            tension: 0.4,
+            pointRadius: 4
+        }]
+    },
+    options: {
+        plugins:{ legend:{ display:false }},
+        scales:{
+            x:{ ticks:{ autoSkip:true, maxTicksLimit:12 }},
+            y:{ beginAtZero:true }
+        }
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Database Viewer{% endblock %}
+{% block header %}All Database Data & CRUD Operations{% endblock %}
+
+{% set hide_sidebar = True %}  {# Hide sidebar for this page #}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <!-- Left side: Dashboard button -->
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+        <i class="bi bi-house-door-fill me-1"></i> Dashboard
+    </a>
+
+    <!-- Right side: Delete All Data button -->
+    <form action="{{ url_for('delete_all_data') }}" method="POST" 
+          onsubmit="return confirm('Are you sure you want to delete ALL data? This cannot be undone!');">
+        <button type="submit" class="btn btn-danger">
+            <i class="bi bi-trash-fill me-1"></i> Delete All Data
+        </button>
+    </form>
+</div>
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+{% for table in tables %}
+
+<div class="card mb-4 shadow-lg border-secondary bg-dark text-white">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">Table: {{ table|capitalize }}</h5>
+    </div>
+    <div class="card-body table-responsive">
+        <table class="table table-bordered table-hover table-dark align-middle text-white">
+            <thead class="table-secondary text-dark">
+                <tr>
+                    {% if data[table] %}
+                        {% for col in data[table][0].keys() %}
+                        <th class="text-white">{{ col|capitalize }}</th>
+                        {% endfor %}
+                        <th class="text-white">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data[table] %}
+                <tr class="text-white">
+                    {% for value in row.values() %}
+                    <td>{{ value }}</td>
+                    {% endfor %}
+                    <td>
+                        <a href="{{ url_for('edit_record', table=table, record_id=row[row.keys()|list|first]) }}" 
+                           class="btn btn-sm btn-warning me-1 mb-1">Edit</a>
+                        <a href="{{ url_for('delete_record', table=table, record_id=row[row.keys()|list|first]) }}" 
+                           class="btn btn-sm btn-danger mb-1" onclick="return confirm('Are you sure?');">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <a href="{{ url_for('add_record', table=table) }}" class="btn btn-success mt-2">Add New Record</a>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

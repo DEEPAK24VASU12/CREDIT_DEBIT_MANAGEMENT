@@ -1,0 +1,4 @@
+Flask==3.0.0 # Or specific version you used
+python-dotenv==1.0.0 # To load environment variables
+mysql-connector-python==8.2.0 # To connect to the MySQL database
+# You might also need the Flask-SQLAlchemy if you were using an ORM, but the code uses raw mysql.connector

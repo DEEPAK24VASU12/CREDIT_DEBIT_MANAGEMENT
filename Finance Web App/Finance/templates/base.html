@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker - {% block title %}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.2/dist/darkly/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* Modern Professional Sidebar */
+        .sidebar {
+            height: 100vh;
+            background: linear-gradient(180deg, #1e2a38 0%, #1b1f27 100%);
+            padding-top: 20px;
+            min-width: 180px;
+            border-right: 2px solid #3b5066;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar .navbar-brand {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 700;
+            color: #fff;
+            transition: color 0.3s;
+        }
+
+        .sidebar .navbar-brand:hover {
+            color: #ffb74d;
+            text-shadow: 0 0 8px #ffb74d;
+        }
+
+        .sidebar .nav-link {
+            padding: 10px 16px;
+            white-space: nowrap;
+            font-size: 0.95rem;
+            color: #cfd8dc;
+            border-radius: 8px;
+            margin: 2px 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            font-size: 1.2rem;
+            color: #90caf9;
+            transition: transform 0.2s, color 0.2s;
+        }
+
+        .sidebar .nav-link:hover {
+            background: linear-gradient(90deg, #3f51b5, #2196f3);
+            color: #fff;
+            transform: translateX(3px);
+        }
+
+        .sidebar .nav-link:hover i {
+            transform: rotate(15deg);
+            color: #fff;
+        }
+
+        .sidebar .nav-link.active {
+            background: linear-gradient(90deg, #ff7043, #ffca28);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .sidebar .nav-link.active i {
+            color: #fff;
+        }
+
+        .sidebar .sidebar-heading {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #90a4ae;
+            padding: 8px 16px;
+        }
+
+        .sidebar hr {
+            border-color: rgba(255,255,255,0.1);
+            margin: 12px 0;
+        }
+
+        .main-content {
+            padding-top: 20px;
+        }
+
+        .main-content .h2 {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            padding-bottom: .5rem;
+            background-color: #222d3a;
+            border-bottom: 1px solid #3b5066;
+        }
+
+        .sidebar .position-sticky {
+            overflow-y: auto;
+            max-height: calc(100vh - 20px);
+            padding-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+
+            {% if not hide_sidebar %}
+            <nav id="sidebarMenu" class="col-auto d-md-block bg-dark sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <!-- Brand -->
+                    <a href="{{ url_for('dashboard') }}" class="navbar-brand d-flex align-items-center ps-3 mb-3 text-white">
+                        <i class="bi bi-wallet2 me-2 fs-4"></i>
+                        <span class="fs-5 fw-bold">Finance Tracker</span>
+                    </a>
+                    <hr class="mx-3 text-muted">
+
+                    <!-- Analysis Section -->
+                    <h5 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1">
+                        Analysis
+                    </h5>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('dashboard') %}active{% endif %}" 
+                               aria-current="page" href="{{ url_for('dashboard') }}">
+                                <i class="bi bi-bar-chart-line"></i> Dashboard
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Transactions Section -->
+                    <h5 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1">
+                        Transactions
+                    </h5>
+                    <ul class="nav flex-column mb-2">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('add_expense') %}active{% endif %}" 
+                               href="{{ url_for('add_expense') }}">
+                                <i class="bi bi-plus-circle"></i> Add Expense
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('manage_expenses') %}active{% endif %}" 
+                               href="{{ url_for('manage_expenses') }}">
+                                <i class="bi bi-list-check"></i> Manage Expenses
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('add_income') %}active{% endif %}" 
+                               href="{{ url_for('add_income') }}">
+                                <i class="bi bi-cash-stack"></i> Add Monthly Turnover
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('investments') %}active{% endif %}" 
+                               href="{{ url_for('investments') }}">
+                                <i class="bi bi-pie-chart-fill"></i> Investments
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Settings Section -->
+                    <h5 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1">
+                        Settings
+                    </h5>
+                    <ul class="nav flex-column mb-2">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('manage_categories') %}active{% endif %}" 
+                               href="{{ url_for('manage_categories') }}">
+                                <i class="bi bi-gear"></i> Manage Categories
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.path == url_for('view_all_data') %}active{% endif %}" 
+                               href="{{ url_for('view_all_data') }}">
+                                <i class="bi bi-table"></i> Data Base
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            {% endif %}
+
+            <!-- Main Content -->
+            <main class="{% if hide_sidebar %}col-12{% else %}col{% endif %} main-content">
+                <h1 class="h2 mb-4">{% block header %}{% endblock %}</h1>
+                <div class="content">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

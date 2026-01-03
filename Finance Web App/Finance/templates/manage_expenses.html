@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Expenses{% endblock %}
+{% block header %}Manage All Expenses (<span class="text-info">{{ filter_label }}</span>){% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card shadow-lg border-info">
+            <div class="card-header bg-info text-dark fw-bold">
+                <i class="bi bi-funnel me-2"></i>Filter Transactions
+            </div>
+            <div class="card-body">
+                <form id="filter-form" class="row g-3" method="GET" action="{{ url_for('manage_expenses') }}">
+                    
+                    <div class="col-md-5">
+                        <label for="filter-month" class="form-label fw-bold text-white">Select Month</label>
+                        <select class="form-select" id="filter-month" name="month">
+                            {% set months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] %}
+                            {% for month_index in range(1, 13) %}
+                            <option value="{{ month_index }}" {% if month_index == current_month %}selected{% endif %}>
+                                {{ months[month_index - 1] }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label for="filter-year" class="form-label fw-bold text-white">Select Year</label>
+                        <select class="form-select" id="filter-year" name="year">
+                            {# Generate years: Current year, and previous two years #}
+                            {% set today_year = now_func().year %} 
+                            {% for year in range(today_year, today_year - 3, -1) %}
+                            <option value="{{ year }}" {% if year == current_year %}selected{% endif %}>
+                                {{ year }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 d-grid align-self-end">
+                        <button type="submit" class="btn btn-success fw-bold"><i class="bi bi-search me-2"></i> Apply</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow-lg border-primary">
+            <div class="card-header bg-primary text-white fw-bold">
+                <i class="bi bi-clipboard-data me-2"></i>Expense Transaction Details
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover table-sm">
+                        <thead class="table-dark">
+                            <tr>
+
+                                <th class="text-white">Date</th>
+                                <th class="text-white">Category</th>
+                                <th class="text-white">Description</th>
+                                <th class="text-end text-white">Amount (INR)</th>
+                                <th class="text-center text-white">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in expenses %}
+                            <tr>
+
+                                <td class="text-white">{{ expense.date.strftime('%Y-%m-%d') }}</td>
+                                <td><span class="badge bg-primary rounded-pill">{{ expense.category_name }}</span></td>
+                                <td class="text-white">{{ expense.description or '-' }}</td>
+                                <td class="text-end fw-bold text-white">₹ {{ "{:,.2f}".format(expense.amount) }}</td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('edit_expense', expense_id=expense.expense_id) }}" class="btn btn-sm btn-outline-warning" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No expenses recorded for {{ filter_label }}.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

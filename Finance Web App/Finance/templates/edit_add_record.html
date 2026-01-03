@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Record{% endblock %}
+{% block header %}{{ action }} Record in {{ table|capitalize }}{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<form method="POST" class="mb-4">
+    {% for col in columns %}
+    <div class="mb-3">
+        <label class="form-label">{{ col|capitalize }}</label>
+        <input type="text" name="{{ col }}" class="form-control" value="{{ record[col] if record else '' }}">
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">{{ action }}</button>
+    <a href="{{ url_for('view_all_data') }}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
